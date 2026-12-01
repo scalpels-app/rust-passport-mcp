@@ -1914,6 +1914,7 @@ dependencies = [
  "sqlx-core",
  "tempfile",
  "thiserror",
+ "time",
  "tokio",
  "tracing",
  "ulid",
@@ -2070,22 +2071,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "laravel-rust-mcp-poc"
-version = "0.1.0"
-dependencies = [
- "artisan-mcp",
- "artisan-passport",
- "base64 0.22.1",
- "laravel-rust",
- "schemars",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "url",
 ]
 
 [[package]]
@@ -2922,6 +2907,22 @@ dependencies = [
  "unicode-general-category",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "rust-passport-mcp"
+version = "0.1.0"
+dependencies = [
+ "artisan-mcp",
+ "artisan-passport",
+ "base64 0.22.1",
+ "laravel-rust",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
 ]
 
 [[package]]

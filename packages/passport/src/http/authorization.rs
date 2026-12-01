@@ -71,7 +71,11 @@ pub async fn store<U: HasApiTokens>(
     };
 
     if decision.decision != "approve" {
-        return Ok(back_to_client(&checked.redirect_uri, &request, [("error", "access_denied")]));
+        return Ok(back_to_client(
+            &checked.redirect_uri,
+            &request,
+            [("error", "access_denied")],
+        ));
     }
 
     let code = tokens::generate();
@@ -87,7 +91,11 @@ pub async fn store<U: HasApiTokens>(
     })
     .await?;
 
-    Ok(back_to_client(&checked.redirect_uri, &request, [("code", code.as_str())]))
+    Ok(back_to_client(
+        &checked.redirect_uri,
+        &request,
+        [("code", code.as_str())],
+    ))
 }
 
 /// Checks the request. Problems with the client or redirect URI render an error page, since
@@ -103,18 +111,27 @@ async fn check(request: &AuthorizationRequest, config: &PassportConfig) -> larav
     };
 
     let Some(redirect_uri) = request.redirect_uri.clone().filter(|uri| client.allows_redirect(uri)) else {
-        return Ok(Err(error_page("The redirect URI doesn't match any the application registered.")));
+        return Ok(Err(error_page(
+            "The redirect URI doesn't match any the application registered.",
+        )));
     };
 
     if request.response_type.as_deref() != Some("code") {
-        return Ok(Err(back_to_client(&redirect_uri, request, [("error", "unsupported_response_type")])));
+        return Ok(Err(back_to_client(
+            &redirect_uri,
+            request,
+            [("error", "unsupported_response_type")],
+        )));
     }
 
     if request.code_challenge.is_none() || request.code_challenge_method.as_deref() != Some("S256") {
         return Ok(Err(back_to_client(
             &redirect_uri,
             request,
-            [("error", "invalid_request"), ("error_description", "PKCE with S256 is required.")],
+            [
+                ("error", "invalid_request"),
+                ("error_description", "PKCE with S256 is required."),
+            ],
         )));
     }
 
@@ -135,9 +152,17 @@ async fn check(request: &AuthorizationRequest, config: &PassportConfig) -> larav
         )));
     }
 
-    let scopes = if requested.is_empty() { config.scopes.iter().take(1).cloned().collect() } else { requested };
+    let scopes = if requested.is_empty() {
+        config.scopes.iter().take(1).cloned().collect()
+    } else {
+        requested
+    };
 
-    Ok(Ok(Checked { client, redirect_uri, scopes }))
+    Ok(Ok(Checked {
+        client,
+        redirect_uri,
+        scopes,
+    }))
 }
 
 fn back_to_client<'a>(

@@ -1,9 +1,17 @@
 {% extends "layout" %}
 {% block content %}
 <h1>Hello, {{ name }}</h1>
-<p>Point an MCP client at <code>{{ mcp_url }}</code>. It will register itself, send you to approve access, and then call its tools as you.</p>
+<p>This is an MCP server built with Laravel Rust {{ version }}. Connect your coding agent and it will register itself, send you here to approve access, then call these tools as you:</p>
+<ul class="tools">
+    <li><code>search-docs</code> searches the Laravel Rust {{ version }} docs, streaming progress as it reads each guide.</li>
+    <li><code>read-doc</code> reads a section of the docs.</li>
+    <li><code>who-am-i</code> shows which account and scopes the agent is using.</li>
+</ul>
+<p>In Claude Code:</p>
+<pre>claude mcp add --transport http laravel-rust-docs {{ mcp_url }}</pre>
+<p>Or point any MCP client that supports OAuth at <code>{{ mcp_url }}</code>.</p>
 <form method="post" action="/logout">
     {{ csrf_field() }}
-    <button type="submit">Log out</button>
+    <button type="submit" class="secondary">Log out</button>
 </form>
 {% endblock %}

@@ -40,15 +40,20 @@ impl McpRoutes for Router {
     }
 }
 
-/// Stateless JSON responses: each POST carries one message and gets one answer, which suits
-/// serverless hosting and Laravel's request-per-context model.
+/// Stateless: each POST carries one message and gets its answer in the same response, which suits
+/// scale-to-zero hosting and Laravel's request-per-context model. A plain call answers with JSON;
+/// a tool that streams progress or logs turns its response into a `text/event-stream`.
 fn build(server: Server) -> Service {
     let config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
         .with_json_response(true)
         .with_allowed_hosts(allowed_hosts());
 
-    StreamableHttpService::new(move || Ok(server.clone()), LocalSessionManager::default().into(), config)
+    StreamableHttpService::new(
+        move || Ok(server.clone()),
+        LocalSessionManager::default().into(),
+        config,
+    )
 }
 
 /// rmcp rejects unexpected `Host` headers to stop DNS rebinding, so allow the application's own host.

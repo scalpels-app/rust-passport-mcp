@@ -1,11 +1,17 @@
 use mcp::Server;
 
-use super::tools::{CurrentWeather, TeamStats, WhoAmI};
+use super::tools::{ReadDoc, SearchDocs, TeamStats, WhoAmI};
+use crate::docs;
 
 pub fn demo() -> Server {
-    Server::new("Laravel Rust Demo", "0.1.0")
-        .instructions("Tools for the signed-in user of the Laravel Rust MCP proof of concept.")
+    Server::new("Laravel Rust Docs", "0.1.0")
+        .instructions(format!(
+            "Answers questions about Laravel Rust {} from its official documentation. Use search-docs to \
+             find sections, then read-doc to read one before answering.",
+            docs::LARAVEL_RUST_VERSION
+        ))
+        .tool(SearchDocs)
+        .tool(ReadDoc)
         .tool(WhoAmI)
-        .tool(CurrentWeather)
         .tool(TeamStats)
 }

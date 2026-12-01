@@ -20,7 +20,11 @@ pub struct Registration {
 /// register themselves before asking a user for access.
 pub async fn store(laravel::axum::Json(registration): laravel::axum::Json<Registration>) -> laravel::Result<Response> {
     if registration.redirect_uris.is_empty() {
-        return Ok(oauth_error(400, "invalid_redirect_uri", "At least one redirect URI is required."));
+        return Ok(oauth_error(
+            400,
+            "invalid_redirect_uri",
+            "At least one redirect URI is required.",
+        ));
     }
 
     if let Some(uri) = registration.redirect_uris.iter().find(|uri| !is_allowed_redirect(uri)) {

@@ -31,7 +31,11 @@ pub async fn store(config: Section<PassportConfig>, Form(request): Form<TokenReq
     match request.grant_type.as_deref() {
         Some("authorization_code") => exchange_code(&config, &client, &request).await,
         Some("refresh_token") => refresh(&config, &client, &request).await,
-        _ => Ok(oauth_error(400, "unsupported_grant_type", "Use authorization_code or refresh_token.")),
+        _ => Ok(oauth_error(
+            400,
+            "unsupported_grant_type",
+            "Use authorization_code or refresh_token.",
+        )),
     }
 }
 
@@ -54,10 +58,18 @@ async fn authenticate_client(request: &TokenRequest) -> laravel::Result<Option<C
 }
 
 async fn exchange_code(config: &PassportConfig, client: &Client, request: &TokenRequest) -> laravel::Result<Response> {
-    let invalid = || Ok(oauth_error(400, "invalid_grant", "The authorization code is invalid or expired."));
+    let invalid = || {
+        Ok(oauth_error(
+            400,
+            "invalid_grant",
+            "The authorization code is invalid or expired.",
+        ))
+    };
 
     let Some(code) = &request.code else { return invalid() };
-    let Some(mut code) = AuthCode::find(tokens::hash(code)).await? else { return invalid() };
+    let Some(mut code) = AuthCode::find(tokens::hash(code)).await? else {
+        return invalid();
+    };
 
     if code.revoked || code.expires_at.is_past() || code.client_id != client.id {
         return invalid();
@@ -73,7 +85,11 @@ async fn exchange_code(config: &PassportConfig, client: &Client, request: &Token
         .is_some_and(|verifier| tokens::verifies_challenge(verifier, &code.code_challenge));
 
     if !verified {
-        return Ok(oauth_error(400, "invalid_grant", "The PKCE code verifier doesn't match."));
+        return Ok(oauth_error(
+            400,
+            "invalid_grant",
+            "The PKCE code verifier doesn't match.",
+        ));
     }
 
     update!(code { revoked: true }).await?;
@@ -82,10 +98,20 @@ async fn exchange_code(config: &PassportConfig, client: &Client, request: &Token
 }
 
 async fn refresh(config: &PassportConfig, client: &Client, request: &TokenRequest) -> laravel::Result<Response> {
-    let invalid = || Ok(oauth_error(400, "invalid_grant", "The refresh token is invalid or expired."));
+    let invalid = || {
+        Ok(oauth_error(
+            400,
+            "invalid_grant",
+            "The refresh token is invalid or expired.",
+        ))
+    };
 
-    let Some(refresh_token) = &request.refresh_token else { return invalid() };
-    let Some(mut refresh_token) = RefreshToken::find(tokens::hash(refresh_token)).await? else { return invalid() };
+    let Some(refresh_token) = &request.refresh_token else {
+        return invalid();
+    };
+    let Some(mut refresh_token) = RefreshToken::find(tokens::hash(refresh_token)).await? else {
+        return invalid();
+    };
 
     if refresh_token.revoked || refresh_token.expires_at.is_past() {
         return invalid();
@@ -106,7 +132,12 @@ async fn refresh(config: &PassportConfig, client: &Client, request: &TokenReques
     issue(config, client.id, access_token.user_id, access_token.scopes.0.clone()).await
 }
 
-async fn issue(config: &PassportConfig, client_id: Uuid, user_id: i64, scopes: Vec<String>) -> laravel::Result<Response> {
+async fn issue(
+    config: &PassportConfig,
+    client_id: Uuid,
+    user_id: i64,
+    scopes: Vec<String>,
+) -> laravel::Result<Response> {
     let access = tokens::generate();
     let refresh = tokens::generate();
     let scope = scopes.join(" ");

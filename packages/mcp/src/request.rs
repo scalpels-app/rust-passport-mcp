@@ -3,13 +3,16 @@ use laravel::axum::body::Body;
 use laravel::axum::http::{self, request::Parts};
 use laravel::context::Context;
 use rmcp::ErrorData;
-use rmcp::service::{RequestContext, RoleServer};
+use rmcp::model::{ProgressNotificationParam, ProgressToken};
+use rmcp::service::{Peer, RequestContext, RoleServer};
 
 /// The HTTP request that carried an MCP message, as a tool sees it.
 #[derive(Clone)]
 pub struct Request {
     parts: Parts,
     context: Context,
+    peer: Peer<RoleServer>,
+    progress_token: Option<ProgressToken>,
 }
 
 impl Request {
@@ -20,13 +23,31 @@ impl Request {
             .cloned()
             .ok_or_else(|| ErrorData::internal_error("MCP request arrived without its HTTP request", None))?;
 
-        let context = parts
-            .extensions
-            .get::<Context>()
-            .cloned()
-            .ok_or_else(|| ErrorData::internal_error("MCP request arrived outside the application context", None))?;
+        let context =
+            parts.extensions.get::<Context>().cloned().ok_or_else(|| {
+                ErrorData::internal_error("MCP request arrived outside the application context", None)
+            })?;
 
-        Ok(Self { parts, context })
+        Ok(Self {
+            parts,
+            context,
+            peer: mcp.peer.clone(),
+            progress_token: mcp.meta.get_progress_token(),
+        })
+    }
+
+    /// Streams a progress update to the client while the tool runs. Clients that didn't ask for
+    /// progress (no `progressToken`) don't get one, as the spec requires.
+    pub async fn progress(&self, done: u64, total: Option<u64>, message: impl Into<String>) {
+        let Some(token) = self.progress_token.clone() else {
+            return;
+        };
+        let mut params = ProgressNotificationParam::new(token, done as f64).with_message(message);
+        if let Some(total) = total {
+            params = params.with_total(total as f64);
+        }
+        // A client that went away can't see progress anyway, so a failed send isn't the tool's error.
+        let _ = self.peer.notify_progress(params).await;
     }
 
     /// The user the route's middleware authenticated, such as by an OAuth access token.

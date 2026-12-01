@@ -63,8 +63,9 @@ impl<T: Tool> ErasedTool for T {
 
     fn call(&self, arguments: JsonObject, request: Request) -> BoxFuture<'_, Result<CallToolResult, ErrorData>> {
         Box::pin(async move {
-            let input: T::Input = serde_json::from_value(arguments.into())
-                .map_err(|error| ErrorData::invalid_params(format!("Invalid arguments for `{}`: {error}", T::NAME), None))?;
+            let input: T::Input = serde_json::from_value(arguments.into()).map_err(|error| {
+                ErrorData::invalid_params(format!("Invalid arguments for `{}`: {error}", T::NAME), None)
+            })?;
 
             // A tool's own failure is a result the model can read and recover from, not a protocol error.
             Ok(match self.handle(input, request).await {

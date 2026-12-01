@@ -30,7 +30,9 @@ impl McpOAuthRoutes for Router {
 /// `GET /.well-known/oauth-protected-resource/{resource}`
 pub async fn resource_metadata(config: Section<McpOAuthConfig>, request: Request) -> Json<Value> {
     let app = laravel::url::to("/").trim_end_matches('/').to_owned();
-    let resource = request.path().trim_start_matches("/.well-known/oauth-protected-resource");
+    let resource = request
+        .path()
+        .trim_start_matches("/.well-known/oauth-protected-resource");
 
     Json(json!({
         "resource": format!("{app}{resource}"),
@@ -47,9 +49,10 @@ pub async fn challenge(mut request: Request, next: Next) -> Response {
     // An MCP endpoint is never a browser page, so `Authenticate` must answer `401`, not redirect to
     // the login page. Streamable HTTP clients accept exactly these two types.
     if !request.wants_json() {
-        request
-            .headers_mut()
-            .insert("accept", laravel::http::HeaderValue::from_static("application/json, text/event-stream"));
+        request.headers_mut().insert(
+            "accept",
+            laravel::http::HeaderValue::from_static("application/json, text/event-stream"),
+        );
     }
 
     let metadata = laravel::url::to(&format!("/.well-known/oauth-protected-resource{}", request.path()));

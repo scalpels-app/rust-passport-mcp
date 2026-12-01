@@ -1,4 +1,5 @@
 mod app;
+pub mod docs;
 pub mod http;
 pub mod mcp;
 pub mod models;

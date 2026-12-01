@@ -17,7 +17,10 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, _| {
-            routing.web(routes::web::routes).routes(routes::ai::routes).health("/up");
+            routing
+                .web(routes::web::routes)
+                .routes(routes::ai::routes)
+                .health("/up");
         })
 }
 

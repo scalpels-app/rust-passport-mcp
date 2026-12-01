@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use rmcp::ErrorData;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, Implementation, InitializeResult, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerConfig,
+    CallToolRequestParams, CallToolResponse, Implementation, InitializeResult, ListToolsResult, PaginatedRequestParams,
+    ServerCapabilities, ServerConfig,
 };
 use rmcp::service::{RequestContext, RoleServer};
 
@@ -21,7 +21,12 @@ pub struct Server {
 
 impl Server {
     pub fn new(name: impl Into<String>, version: impl Into<String>) -> Self {
-        Self { name: name.into(), version: version.into(), instructions: None, tools: Vec::new() }
+        Self {
+            name: name.into(),
+            version: version.into(),
+            instructions: None,
+            tools: Vec::new(),
+        }
     }
 
     pub fn instructions(mut self, instructions: impl Into<String>) -> Self {
@@ -69,7 +74,9 @@ impl rmcp::ServerHandler for Server {
         let request = Request::from_mcp(&context)?;
         let tools = request.scope(self.visible_tools(&request)).await.map_err(internal)?;
 
-        Ok(ListToolsResult::with_all_items(tools.iter().map(|tool| tool.definition()).collect()))
+        Ok(ListToolsResult::with_all_items(
+            tools.iter().map(|tool| tool.definition()).collect(),
+        ))
     }
 
     async fn call_tool(
@@ -83,10 +90,15 @@ impl rmcp::ServerHandler for Server {
             .scope(async {
                 let tools = self.visible_tools(&request).await.map_err(internal)?;
                 let Some(tool) = tools.iter().find(|tool| tool.name() == params.name) else {
-                    return Err(ErrorData::invalid_params(format!("Unknown tool `{}`", params.name), None));
+                    return Err(ErrorData::invalid_params(
+                        format!("Unknown tool `{}`", params.name),
+                        None,
+                    ));
                 };
 
-                tool.call(params.arguments.clone().unwrap_or_default(), request.clone()).await.map(Into::into)
+                tool.call(params.arguments.clone().unwrap_or_default(), request.clone())
+                    .await
+                    .map(Into::into)
             })
             .await
     }
