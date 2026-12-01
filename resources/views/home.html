@@ -1,0 +1,9 @@
+{% extends "layout" %}
+{% block content %}
+<h1>Hello, {{ name }}</h1>
+<p>Point an MCP client at <code>{{ mcp_url }}</code>. It will register itself, send you to approve access, and then call its tools as you.</p>
+<form method="post" action="/logout">
+    {{ csrf_field() }}
+    <button type="submit">Log out</button>
+</form>
+{% endblock %}

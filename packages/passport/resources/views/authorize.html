@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Authorize {{ client }}</title>
+    <style>
+        body { font-family: ui-sans-serif, system-ui, sans-serif; background: #f8fafc; color: #0f172a; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 2rem; width: min(26rem, 90vw); box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }
+        h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+        p { color: #475569; }
+        ul { padding-left: 1.25rem; }
+        .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+        button { flex: 1; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; cursor: pointer; background: #fff; }
+        button.approve { background: #f53003; border-color: #f53003; color: #fff; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <h1>Authorization request</h1>
+        <p><strong>{{ client }}</strong> is asking for access to your account.</p>
+        <p>This application will be able to:</p>
+        <ul>
+            {% for scope in scopes %}<li><code>{{ scope }}</code></li>{% endfor %}
+        </ul>
+        <form method="post" action="/oauth/authorize">
+            {{ csrf_field() }}
+            {% for key, value in request|items %}{% if value is not none %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endif %}{% endfor %}
+            <div class="actions">
+                <button type="submit" name="decision" value="deny">Cancel</button>
+                <button type="submit" name="decision" value="approve" class="approve">Authorize</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>
