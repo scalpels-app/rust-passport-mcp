@@ -537,3 +537,13 @@ async fn make_admin_leaves_exactly_one_administrator(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_login_page_shows_how_to_connect(app: Application) {
+    let mcp_url = app.scope(async || laravel::url::to("/mcp")).await;
+
+    app.get("/login")
+        .await
+        .assert_ok()
+        .assert_see(&format!("claude mcp add --transport http laravel-rust-docs {mcp_url}"));
+}

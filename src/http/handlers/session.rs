@@ -8,7 +8,7 @@ use crate::models::User;
 
 #[page(login)]
 pub async fn create() -> View {
-    view("login", ())
+    view("login", data! { mcp_url => laravel::url::to("/mcp") })
 }
 
 #[laravel::input]
