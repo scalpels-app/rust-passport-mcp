@@ -50,11 +50,27 @@ cargo test --workspace
 - Path dependencies carry `version = "0.1.0"` so the crates can be published once split.
 - No token revocation endpoint, client management UI, or personal access tokens (Sanctum-style).
 - MCP is stateless: each POST is answered with JSON, or an SSE stream when a tool reports progress. There is no standing `GET` stream for server-initiated messages.
-- No rate limiting on login, sign-up, registration, or the token endpoint yet.
+
+## Rate limits
+
+| Route | Limit | Keyed by |
+|---|---|---|
+| `POST /login` | 5 per minute | IP |
+| `POST /register` | 5 per hour | IP |
+| `POST /oauth/register` | 10 per hour (`PASSPORT_REGISTRATIONS_PER_HOUR`) | IP |
+| `POST /oauth/token` | 30 per minute (`PASSPORT_TOKEN_REQUESTS_PER_MINUTE`) | IP |
+| `/oauth/authorize` | 30 per minute (`PASSPORT_AUTHORIZATIONS_PER_MINUTE`) | user |
+| `/mcp` | 300 per minute before authentication, then 120 per minute | IP, then user |
+
+Counters live in the cache, so production needs a shared store: `CACHE_STORE=database` (the cache tables are migrated).
+
+## Admin
+
+`rust-passport-mcp users:make-admin someone@example.com` makes that user the only administrator.
 
 ## Laravel Cloud
 
 - Build command: `cargo build --release`
 - Deploy command: `rust-passport-mcp migrate --force`
 - Start command: `rust-passport-mcp serve`
-- Attach a Postgres database (Cloud injects `DATABASE_URL`) and set `DB_CONNECTION=postgres`, `SESSION_DRIVER=database`, and `APP_URL` to the environment's domain. `APP_URL` matters: it's the OAuth issuer, and the MCP route only accepts requests for its host.
+- Attach a Postgres database (Cloud injects `DATABASE_URL`) and set `DB_CONNECTION=postgres`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, and `APP_URL` to the environment's domain. `APP_URL` matters: it's the OAuth issuer, and the MCP route only accepts requests for its host.

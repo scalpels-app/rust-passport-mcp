@@ -440,3 +440,100 @@ async fn visitors_can_sign_up_and_see_how_to_connect(app: Application) -> larave
 
     Ok(())
 }
+
+fn sign_up_form(n: usize) -> Vec<(String, String)> {
+    vec![
+        ("name".into(), format!("User {n}")),
+        ("email".into(), format!("user{n}@example.com")),
+        ("password".into(), "correct horse battery staple".into()),
+        ("password_confirmation".into(), "correct horse battery staple".into()),
+    ]
+}
+
+#[laravel::test]
+async fn sign_ups_are_limited_per_address(app: Application) {
+    for n in 0..5 {
+        app.post("/register").form(sign_up_form(n)).await.assert_redirect();
+    }
+
+    app.post("/register").form(sign_up_form(5)).await.assert_status(429);
+}
+
+#[laravel::test]
+async fn logins_are_limited_per_address(app: Application) {
+    for _ in 0..5 {
+        app.post("/login")
+            .form([("email", "nobody@example.com"), ("password", "wrong")])
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/login")
+        .form([("email", "nobody@example.com"), ("password", "wrong")])
+        .await
+        .assert_status(429);
+}
+
+#[laravel::test]
+async fn client_registrations_are_limited_per_address(app: Application) {
+    for _ in 0..10 {
+        register(&app).await;
+    }
+
+    app.post("/oauth/register")
+        .json(json!({ "client_name": "Flood", "redirect_uris": [REDIRECT] }))
+        .await
+        .assert_status(429);
+}
+
+#[laravel::test]
+async fn each_user_gets_their_own_mcp_allowance(app: Application) -> laravel::Result<()> {
+    let ada = User::factory().create().await?;
+    let bob = User::factory().create().await?;
+    let client_id = register(&app).await;
+    let ada_token = authorize(&app, &ada, &client_id).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let bob_token = authorize(&app, &bob, &client_id).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let list = |token: String| {
+        app.post("/mcp")
+            .token(&token)
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .header("mcp-protocol-version", "2025-06-18")
+            .body(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }).to_string())
+    };
+
+    for _ in 0..120 {
+        list(ada_token.clone()).await.assert_ok();
+    }
+    list(ada_token).await.assert_status(429);
+    list(bob_token).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn make_admin_leaves_exactly_one_administrator(app: Application) -> laravel::Result<()> {
+    let old_admin = User::factory().admin().create().await?;
+    let ed = User::factory().create().await?;
+
+    app.command(&format!("users:make-admin {}", ed.email.to_uppercase()))
+        .await
+        .assert_successful()
+        .assert_error_output_contains("is now the only administrator (1 demoted)");
+
+    assert!(User::find(ed.id).await?.unwrap().is_admin);
+    assert!(!User::find(old_admin.id).await?.unwrap().is_admin);
+
+    app.command("users:make-admin missing@example.com")
+        .await
+        .assert_failed();
+
+    Ok(())
+}

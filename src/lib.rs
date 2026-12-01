@@ -1,4 +1,5 @@
 mod app;
+mod console;
 pub mod docs;
 pub mod http;
 pub mod mcp;

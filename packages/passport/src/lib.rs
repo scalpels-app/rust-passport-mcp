@@ -15,6 +15,7 @@ use laravel::auth::Authenticate;
 use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
+use laravel::http::middleware::Throttle;
 
 pub use config::PassportConfig;
 pub use guard::{HasApiTokens, TokenGuard, access_token};
@@ -46,17 +47,27 @@ impl<U: HasApiTokens> ServiceProvider for PassportServiceProvider<U> {
         app.views().namespace("passport", laravel::embed!("resources/views"));
         app.singleton(async |_| Ok(TokenGuard::<U>::new()));
 
-        app.routing().web(|route| {
-            route.middleware(Authenticate).group(|route| {
-                route.get("/oauth/authorize", authorization::show::<U>);
-                route.post("/oauth/authorize", authorization::store::<U>);
-            });
+        let limits = app.config().section::<PassportConfig>().clone();
+        let authorizations = Throttle::per_minute(limits.authorizations_per_minute).bucket("passport-authorize");
+        let registrations = Throttle::per_hour(limits.registrations_per_hour).bucket("passport-register");
+        let token_requests = Throttle::per_minute(limits.token_requests_per_minute).bucket("passport-token");
+
+        app.routing().web(move |route| {
+            route
+                .middleware(Authenticate)
+                .middleware(authorizations)
+                .group(|route| {
+                    route.get("/oauth/authorize", authorization::show::<U>);
+                    route.post("/oauth/authorize", authorization::store::<U>);
+                });
         });
 
-        app.routing().routes(|route| {
+        app.routing().routes(move |route| {
             route.get("/.well-known/oauth-authorization-server", metadata::show);
-            route.post("/oauth/register", clients::store);
-            route.post("/oauth/token", token_endpoint::store);
+            route.post("/oauth/register", clients::store).middleware(registrations);
+            route
+                .post("/oauth/token", token_endpoint::store)
+                .middleware(token_requests);
         });
     }
 }
